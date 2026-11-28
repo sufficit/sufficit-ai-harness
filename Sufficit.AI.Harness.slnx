@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/Sufficit.AI.Harness/Sufficit.AI.Harness.csproj" />
+  <Project Path="tests/Sufficit.AI.Harness.Tests/Sufficit.AI.Harness.Tests.csproj" />
+</Solution>
