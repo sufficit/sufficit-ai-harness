@@ -1,41 +1,7 @@
 namespace Sufficit.AI.Harness;
 
-public sealed record ConversationTurn(string User, string Assistant)
-{
-    /// <summary>Older snapshots and turns from SubmitAsync may omit the ID.</summary>
-    public Guid? Id { get; init; }
-}
-
-public sealed record InferenceRequest(string Instructions, IReadOnlyList<ConversationTurn> History, string User);
-
-/// <summary>Storage owns concurrency across hosts. Load returns a revision and the completed turns.</summary>
-public sealed record ConversationSnapshot(int Revision, ConversationTurn[] Turns);
-
-public interface IConversationStorage
-{
-    ValueTask<ConversationSnapshot?> LoadAsync(string id, CancellationToken cancellationToken);
-
-    /// <summary>Write only if the current revision equals next.Revision minus one. A missing conversation has revision zero.</summary>
-    ValueTask<bool> TrySaveAsync(string id, ConversationSnapshot next, CancellationToken cancellationToken);
-}
-
-public sealed class ConversationChangedException()
-    : InvalidOperationException("Another turn was committed in this conversation.");
-
-public enum ConversationTurnStatus
-{
-    Completed,
-    Cancelled,
-    RecoverableFailure,
-    Conflict
-}
-
-public sealed record ConversationTurnResult(Guid TurnId, ConversationTurnStatus Status, string? Reply = null);
-
-public sealed record ConversationOptions(int MaxRetainedTurns = 24, int MaxReplayCharacters = 2400);
-
 /// <summary>Runs a turn in process. The host supplies the model and stores completed turns.</summary>
-public sealed class ConversationRuntime
+public sealed partial class ConversationRuntime
 {
     private readonly IConversationStorage _storage;
     private readonly ConversationOptions _options;

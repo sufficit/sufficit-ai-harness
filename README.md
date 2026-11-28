@@ -17,7 +17,7 @@ place it in a local NuGet source, or build it from this repository. Reference
 the package with the version you downloaded.
 
 ```xml
-<PackageReference Include="Sufficit.AI.Harness" Version="0.2.0" />
+<PackageReference Include="Sufficit.AI.Harness" Version="0.3.0" />
 ```
 
 ```csharp
@@ -43,6 +43,11 @@ the model, interpreter or storage can still reach the host. `ConversationOptions
 sets the retention and replay limits. Existing callers can keep using
 `SubmitAsync` with its exception-based contract.
 
+Use `StreamTurnAsync` when the model can yield text chunks. The callback sees
+visible text as it arrives. The completed reply is committed only after the
+stream ends, and a replay of a committed turn returns the saved result. Use
+the outcome to handle cancellation or a write conflict in the host interface.
+
 The host controls provider selection, authorization and side effects. If it
 uses the optional interpreter to propose actions, apply irreversible actions
 only after the turn commits and the host authorizes them.
@@ -53,6 +58,9 @@ only after the turn commits and the host authorizes them.
 dotnet test -c Release
 dotnet pack src/Sufficit.AI.Harness -c Release -o artifacts
 ```
+
+Put each C# class in its own file and keep files within 400 lines. Use partial
+classes for separate responsibilities.
 
 Use GitHub issues and pull requests for proposals and changes. Keep
 host-specific integrations in their host projects and cover changes to the

@@ -117,19 +117,4 @@ public sealed class ConversationRuntimeTests
         Assert.Equal(new(id, outcome, sameId ? "winner" : null), await late);
         Assert.Equal("winner", Assert.Single(await runtime.HistoryAsync("garden")).Assistant);
     }
-
-    private sealed class MemoryStorage : IConversationStorage
-    {
-        private readonly Dictionary<string, ConversationSnapshot> _items = [];
-        public ValueTask<ConversationSnapshot?> LoadAsync(string id, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(_items.GetValueOrDefault(id));
-
-        public ValueTask<bool> TrySaveAsync(string id, ConversationSnapshot next, CancellationToken cancellationToken)
-        {
-            if ((_items.GetValueOrDefault(id)?.Revision ?? 0) != next.Revision - 1)
-                return ValueTask.FromResult(false);
-            _items[id] = next;
-            return ValueTask.FromResult(true);
-        }
-    }
 }

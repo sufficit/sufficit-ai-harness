@@ -4,7 +4,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsTrimmable>true</IsTrimmable>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
     <Authors>Sufficit</Authors>
     <Description>In-process conversation runtime with host-provided inference and storage.</Description>
     <PackageLicenseExpression>MIT-0</PackageLicenseExpression>
