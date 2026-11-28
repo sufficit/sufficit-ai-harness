@@ -4,10 +4,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsTrimmable>true</IsTrimmable>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <Authors>Sufficit</Authors>
     <Description>In-process conversation runtime with host-provided inference and storage.</Description>
-    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageLicenseExpression>MIT-0</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/sufficit/sufficit-ai-harness</PackageProjectUrl>
     <RepositoryUrl>https://github.com/sufficit/sufficit-ai-harness</RepositoryUrl>
     <RepositoryType>git</RepositoryType>

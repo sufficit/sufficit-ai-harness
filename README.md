@@ -17,7 +17,7 @@ place it in a local NuGet source, or build it from this repository. Reference
 the package with the version you downloaded.
 
 ```xml
-<PackageReference Include="Sufficit.AI.Harness" Version="0.1.0" />
+<PackageReference Include="Sufficit.AI.Harness" Version="0.1.1" />
 ```
 
 ```csharp
@@ -49,4 +49,4 @@ dotnet pack src/Sufficit.AI.Harness -c Release -o artifacts
 
 Use GitHub issues and pull requests for proposals and changes. Keep
 host-specific integrations in their host projects and cover changes to the
-turn or storage contract with tests. The project is licensed under [MIT](LICENSE).
+turn or storage contract with tests. The project is licensed under [MIT-0](LICENSE).
