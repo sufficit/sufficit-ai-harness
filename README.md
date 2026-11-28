@@ -17,24 +17,31 @@ place it in a local NuGet source, or build it from this repository. Reference
 the package with the version you downloaded.
 
 ```xml
-<PackageReference Include="Sufficit.AI.Harness" Version="0.1.1" />
+<PackageReference Include="Sufficit.AI.Harness" Version="0.2.0" />
 ```
 
 ```csharp
 using Sufficit.AI.Harness;
 
 var runtime = new ConversationRuntime(storage);
-var reply = await runtime.SubmitAsync(
-    conversationId, instructions, input,
+var result = await runtime.RunTurnAsync(
+    conversationId, turnId, instructions, input,
     (request, token) => model.GenerateAsync(request, token),
     cancellationToken: cancellationToken);
 ```
 
 Implement `IConversationStorage` and have `TrySaveAsync` compare the stored
 revision and write atomically. The expected revision is `next.Revision - 1`;
-a new conversation starts at revision zero. On a competing write the harness
-throws `ConversationChangedException`. Use a stable conversation ID, such as
-the owning application's GUID.
+a new conversation starts at revision zero. Use a stable conversation ID and
+generate a turn ID once per submission. The same retained turn ID and input
+return the original committed reply without replaying inference.
+
+Use `RecordTurnAsync` for scripted or prepared replies and `HistoryAsync` to
+read the retained transcript. `RunTurnAsync` reports completion, caller
+cancellation, an empty model reply or a revision conflict. Exceptions from
+the model, interpreter or storage can still reach the host. `ConversationOptions`
+sets the retention and replay limits. Existing callers can keep using
+`SubmitAsync` with its exception-based contract.
 
 The host controls provider selection, authorization and side effects. If it
 uses the optional interpreter to propose actions, apply irreversible actions
