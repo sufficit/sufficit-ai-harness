@@ -17,7 +17,7 @@ place it in a local NuGet source, or build it from this repository. Reference
 the package with the version you downloaded.
 
 ```xml
-<PackageReference Include="Sufficit.AI.Harness" Version="0.4.0" />
+<PackageReference Include="Sufficit.AI.Harness" Version="0.5.0" />
 ```
 
 ```csharp
@@ -53,6 +53,10 @@ Emit `ModelTextDelta` fragments in order, `ModelToolCall` after collecting
 its arguments, and `ModelResponseError` for a provider-reported failure.
 Arguments remain raw text for host validation. These types can be used
 independently of the text-only conversation runner.
+
+`ModelToolCall.ReadArguments(out value)` distinguishes a JSON object,
+a valid non-object root, and malformed JSON. It preserves the parsed value
+for any valid root. The host supplies schema and domain validation.
 
 The host controls provider selection, authorization and side effects. If it
 uses the optional interpreter to propose actions, apply irreversible actions
