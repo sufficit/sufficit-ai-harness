@@ -1,3 +1,10 @@
 namespace Sufficit.AI.Harness;
 
-public sealed record ConversationOptions(int MaxRetainedTurns = 24, int MaxReplayCharacters = 2400);
+public sealed record ConversationOptions(int MaxRetainedTurns = 24, int MaxReplayCharacters = 2400)
+{
+    /// <summary>Optional policy for the history that fits the replay budget before inference.</summary>
+    public HistoryPreparationHook<ConversationTurn>? PrepareHistory { get; init; }
+
+    /// <summary>Observes history preparation before each inference request.</summary>
+    public Action<HistoryPrepared>? OnHistoryPrepared { get; init; }
+}

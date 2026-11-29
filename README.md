@@ -17,7 +17,7 @@ place it in a local NuGet source, or build it from this repository. Reference
 the package with the version you downloaded.
 
 ```xml
-<PackageReference Include="Sufficit.AI.Harness" Version="0.5.0" />
+<PackageReference Include="Sufficit.AI.Harness" Version="0.6.0" />
 ```
 
 ```csharp
@@ -47,6 +47,13 @@ Use `StreamTurnAsync` when the model can yield text chunks. The callback sees
 visible text as it arrives. The completed reply is committed only after the
 stream ends, and a replay of a committed turn returns the saved result. Use
 the outcome to handle cancellation or a write conflict in the host interface.
+
+Set `ConversationOptions.PrepareHistory` to opt into a host policy that
+chooses how many of the oldest replay turns to omit after the replay budget.
+`OnHistoryPrepared` receives the reason and counts for the request.
+Preparation leaves the stored transcript, instructions, and current input
+intact. Hosts with a custom inference loop can call `ContextHistory.Prepare`
+with `ContextOverflow` and decide whether to retry.
 
 Provider adapters can share the optional `ModelResponseEvent` contract.
 Emit `ModelTextDelta` fragments in order, `ModelToolCall` after collecting

@@ -17,7 +17,7 @@ public sealed partial class ConversationRuntime
 
         async ValueTask<string?> StreamAsync(ConversationTurn[] turns, CancellationToken token)
         {
-            var request = new InferenceRequest(instructions, RecentTurns(turns), text);
+            var request = PrepareRequest(instructions, turns, text);
             var filter = new ThinkBlockFilter();
             var output = new StringBuilder();
             await foreach (var chunk in infer(request, token).WithCancellation(token).ConfigureAwait(false))

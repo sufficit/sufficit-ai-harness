@@ -102,12 +102,19 @@ public sealed partial class ConversationRuntime
         ArgumentNullException.ThrowIfNull(infer);
         return async (turns, token) =>
         {
-            var request = new InferenceRequest(instructions, RecentTurns(turns), text);
+            var request = PrepareRequest(instructions, turns, text);
             var answer = ThinkBlockFilter.Strip(await infer(request, token).ConfigureAwait(false)).Trim();
             token.ThrowIfCancellationRequested();
             if (answer.Length == 0) return null;
             return interpret is null ? answer : await interpret(answer, token).ConfigureAwait(false);
         };
+    }
+
+    private InferenceRequest PrepareRequest(string instructions, ConversationTurn[] turns, string text)
+    {
+        var history = ContextHistory.Prepare(RecentTurns(turns), ContextPreparationReason.BeforeInference,
+            _options.PrepareHistory, _options.OnHistoryPrepared);
+        return new(instructions, history, text);
     }
 
     private ArraySegment<ConversationTurn> RecentTurns(ConversationTurn[] turns)
