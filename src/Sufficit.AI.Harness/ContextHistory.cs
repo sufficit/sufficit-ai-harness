@@ -4,7 +4,10 @@ namespace Sufficit.AI.Harness;
 public static class ContextHistory
 {
     /// <summary>Projects the chronological suffix selected by the policy and reports the resulting counts.</summary>
-    /// <remarks>The source collection is left intact. A policy receives a shallow read-only snapshot.</remarks>
+    /// <remarks>
+    /// The source collection is left intact. A policy receives a shallow read-only snapshot.
+    /// Each observer runs synchronously. Its exceptions are ignored.
+    /// </remarks>
     /// <exception cref="InvalidOperationException">The policy returned a count outside the history bounds.</exception>
     public static IReadOnlyList<T> Prepare<T>(
         IReadOnlyList<T> history,
@@ -27,7 +30,16 @@ public static class ContextHistory
             retained = removed == 0 ? readOnly : Array.AsReadOnly(snapshot[removed..]);
         }
 
-        onPrepared?.Invoke(new(reason, originalCount, retained.Count));
+        if (onPrepared is null) return retained;
+        var result = new HistoryPrepared(reason, originalCount, retained.Count);
+        foreach (var observer in Delegate.EnumerateInvocationList(onPrepared))
+        {
+            try { observer(result); }
+            catch (Exception)
+            {
+                // A reporting failure must leave preparation and subsequent observers intact.
+            }
+        }
         return retained;
     }
 }

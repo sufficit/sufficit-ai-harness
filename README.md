@@ -50,7 +50,9 @@ the outcome to handle cancellation or a write conflict in the host interface.
 
 Set `ConversationOptions.PrepareHistory` to opt into a host policy that
 chooses how many of the oldest replay turns to omit after the replay budget.
-`OnHistoryPrepared` receives the reason and counts for the request.
+`OnHistoryPrepared` synchronously receives the reason and counts for the
+request. Each observer can fail independently and inference continues.
+Preparation policy failures still reach the caller.
 Preparation leaves the stored transcript, instructions, and current input
 intact. Hosts with a custom inference loop can call `ContextHistory.Prepare`
 with `ContextOverflow` and decide whether to retry.
