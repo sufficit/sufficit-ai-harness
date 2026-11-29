@@ -17,7 +17,7 @@ place it in a local NuGet source, or build it from this repository. Reference
 the package with the version you downloaded.
 
 ```xml
-<PackageReference Include="Sufficit.AI.Harness" Version="0.3.0" />
+<PackageReference Include="Sufficit.AI.Harness" Version="0.4.0" />
 ```
 
 ```csharp
@@ -47,6 +47,12 @@ Use `StreamTurnAsync` when the model can yield text chunks. The callback sees
 visible text as it arrives. The completed reply is committed only after the
 stream ends, and a replay of a committed turn returns the saved result. Use
 the outcome to handle cancellation or a write conflict in the host interface.
+
+Provider adapters can share the optional `ModelResponseEvent` contract.
+Emit `ModelTextDelta` fragments in order, `ModelToolCall` after collecting
+its arguments, and `ModelResponseError` for a provider-reported failure.
+Arguments remain raw text for host validation. These types can be used
+independently of the text-only conversation runner.
 
 The host controls provider selection, authorization and side effects. If it
 uses the optional interpreter to propose actions, apply irreversible actions
