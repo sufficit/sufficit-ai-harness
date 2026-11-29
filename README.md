@@ -17,7 +17,7 @@ place it in a local NuGet source, or build it from this repository. Reference
 the package with the version you downloaded.
 
 ```xml
-<PackageReference Include="Sufficit.AI.Harness" Version="0.6.0" />
+<PackageReference Include="Sufficit.AI.Harness" Version="0.7.0" />
 ```
 
 ```csharp
@@ -70,6 +70,16 @@ for any valid root. The host supplies schema and domain validation.
 The host controls provider selection, authorization and side effects. If it
 uses the optional interpreter to propose actions, apply irreversible actions
 only after the turn commits and the host authorizes them.
+
+## Diagnostics
+
+Subscribe to the `Sufficit.AI.Harness` .NET meter with a local listener or
+your application's exporter. Histograms report history preparation time and
+retained request turns, inference time, time to first visible text in streaming
+turns, and save time. Streaming inference time includes delivery of deltas to
+the caller. A turn counter distinguishes committed, replayed, empty,
+cancelled, conflicting and failed turns. Measurements use bounded outcome
+tags and contain no prompts, replies, identifiers or tool arguments.
 
 ## Contributing
 

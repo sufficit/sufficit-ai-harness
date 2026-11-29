@@ -71,27 +71,32 @@ public sealed partial class ConversationRuntime
             var previous = await _storage.LoadAsync(id, token).ConfigureAwait(false) ?? new(0, []);
             token.ThrowIfCancellationRequested();
             if (FindRecorded(previous, turnId, text) is { } recorded)
-                return new(turnId, ConversationTurnStatus.Completed, recorded.Assistant);
+                return Finish(new(turnId, ConversationTurnStatus.Completed, recorded.Assistant), "replayed");
 
             var answer = await reply(previous.Turns, token).ConfigureAwait(false);
             token.ThrowIfCancellationRequested();
             if (answer is null)
-                return new(turnId, ConversationTurnStatus.RecoverableFailure);
+                return Finish(new(turnId, ConversationTurnStatus.RecoverableFailure), "empty");
 
             var turn = new ConversationTurn(text, answer) { Id = turnId == Guid.Empty ? null : turnId };
             var retained = previous.Turns.TakeLast(_options.MaxRetainedTurns - 1).Append(turn).ToArray();
             var next = new ConversationSnapshot(checked(previous.Revision + 1), retained);
-            if (await _storage.TrySaveAsync(id, next, token).ConfigureAwait(false))
-                return new(turnId, ConversationTurnStatus.Completed, answer);
+            if (await MeasureSaveAsync(id, next, token).ConfigureAwait(false))
+                return Finish(new(turnId, ConversationTurnStatus.Completed, answer), "committed");
 
             if (turnId != Guid.Empty &&
                 FindRecorded(await _storage.LoadAsync(id, token).ConfigureAwait(false), turnId, text) is { } winner)
-                return new(turnId, ConversationTurnStatus.Completed, winner.Assistant);
-            return new(turnId, ConversationTurnStatus.Conflict);
+                return Finish(new(turnId, ConversationTurnStatus.Completed, winner.Assistant), "replayed");
+            return Finish(new(turnId, ConversationTurnStatus.Conflict), "conflict");
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
-            return new(turnId, ConversationTurnStatus.Cancelled);
+            return Finish(new(turnId, ConversationTurnStatus.Cancelled), "cancelled");
+        }
+        catch (Exception)
+        {
+            ConversationTelemetry.RecordTurn("error");
+            throw;
         }
     }
 
@@ -103,7 +108,7 @@ public sealed partial class ConversationRuntime
         return async (turns, token) =>
         {
             var request = PrepareRequest(instructions, turns, text);
-            var answer = ThinkBlockFilter.Strip(await infer(request, token).ConfigureAwait(false)).Trim();
+            var answer = ThinkBlockFilter.Strip(await MeasureInferenceAsync(request, infer, token).ConfigureAwait(false)).Trim();
             token.ThrowIfCancellationRequested();
             if (answer.Length == 0) return null;
             return interpret is null ? answer : await interpret(answer, token).ConfigureAwait(false);
@@ -112,9 +117,21 @@ public sealed partial class ConversationRuntime
 
     private InferenceRequest PrepareRequest(string instructions, ConversationTurn[] turns, string text)
     {
-        var history = ContextHistory.Prepare(RecentTurns(turns), ContextPreparationReason.BeforeInference,
-            _options.PrepareHistory, _options.OnHistoryPrepared);
-        return new(instructions, history, text);
+        var start = ConversationTelemetry.Start(ConversationTelemetry.History);
+        try
+        {
+            var history = ContextHistory.Prepare(RecentTurns(turns), ContextPreparationReason.BeforeInference,
+                _options.PrepareHistory, _options.OnHistoryPrepared);
+            ConversationTelemetry.Record(ConversationTelemetry.History, start, "completed");
+            if (ConversationTelemetry.HistoryTurns.Enabled)
+                ConversationTelemetry.RecordHistoryTurns(history.Count);
+            return new(instructions, history, text);
+        }
+        catch (Exception)
+        {
+            ConversationTelemetry.Record(ConversationTelemetry.History, start, "error");
+            throw;
+        }
     }
 
     private ArraySegment<ConversationTurn> RecentTurns(ConversationTurn[] turns)

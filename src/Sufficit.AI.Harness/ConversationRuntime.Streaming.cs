@@ -20,19 +20,34 @@ public sealed partial class ConversationRuntime
             var request = PrepareRequest(instructions, turns, text);
             var filter = new ThinkBlockFilter();
             var output = new StringBuilder();
-            await foreach (var chunk in infer(request, token).WithCancellation(token).ConfigureAwait(false))
+            var start = ConversationTelemetry.Start(ConversationTelemetry.Inference);
+            var firstText = ConversationTelemetry.Start(ConversationTelemetry.FirstText);
+            try
             {
+                await foreach (var chunk in infer(request, token).WithCancellation(token).ConfigureAwait(false))
+                {
+                    token.ThrowIfCancellationRequested();
+                    await ReportAsync(filter.Process(chunk)).ConfigureAwait(false);
+                }
                 token.ThrowIfCancellationRequested();
-                await ReportAsync(filter.Process(chunk)).ConfigureAwait(false);
+                await ReportAsync(filter.Complete()).ConfigureAwait(false);
+                ConversationTelemetry.Record(ConversationTelemetry.Inference, start,
+                    token.IsCancellationRequested ? "cancelled" : "completed");
             }
-            token.ThrowIfCancellationRequested();
-            await ReportAsync(filter.Complete()).ConfigureAwait(false);
+            catch (Exception error)
+            {
+                ConversationTelemetry.Record(ConversationTelemetry.Inference, start,
+                    ConversationTelemetry.FailureOutcome(error, token));
+                throw;
+            }
             var reply = output.ToString().Trim();
             return reply.Length > 0 ? reply : null;
 
             async ValueTask ReportAsync(string delta)
             {
                 if (delta.Length == 0) return;
+                ConversationTelemetry.Record(ConversationTelemetry.FirstText, firstText, "visible");
+                firstText = null;
                 output.Append(delta);
                 await onText(delta, token).ConfigureAwait(false);
             }
