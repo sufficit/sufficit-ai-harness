@@ -108,7 +108,7 @@ public sealed class SharedTurnAcceptanceTests
             Assert.Equal(finishReason, Assert.IsType<ModelResponseFinished>(observed[1]).Reason);
         Assert.Equal(reason is null ? 1 : 2, observed.Count);
         Assert.Equal(shouldSave ? 1 : 0, finalizations);
-        Assert.Equal(shouldSave ? ConversationTurnStatus.Completed : ConversationTurnStatus.RecoverableFailure, result.Status);
+        Assert.Equal(shouldSave ? ConversationTurnStatus.Completed : ConversationTurnStatus.IncompleteResponse, result.Status);
         Assert.Equal(shouldSave ? new[] { partial } : [], (await runtime.HistoryAsync("garden")).Select(turn => turn.Assistant));
 
         async IAsyncEnumerable<ModelResponseEvent> Response()

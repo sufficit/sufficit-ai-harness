@@ -36,7 +36,7 @@ public sealed partial class ConversationRuntime
         var isIncomplete = false;
         return StreamCoreAsync(id, turnId, instructions, text, infer,
             static item => item is ModelTextDelta delta ? delta.Text ?? "" : null,
-            (delta, token) => onEvent(new ModelTextDelta(delta), token), ReportAsync, FinalizeAsync, cancellationToken);
+            (delta, token) => onEvent(new ModelTextDelta(delta), token), ReportAsync, FinalizeAsync, cancellationToken, RejectIncomplete);
 
         async ValueTask ReportAsync(ModelResponseEvent item, CancellationToken token)
         {
@@ -49,9 +49,11 @@ public sealed partial class ConversationRuntime
 
         ValueTask<string?> FinalizeAsync(string text, CancellationToken token)
         {
-            if (isIncomplete && !_options.AllowIncompleteModelResponse)
+            if (RejectIncomplete())
                 return ValueTask.FromResult<string?>(null);
             return finalizeReply is null ? ValueTask.FromResult<string?>(text) : finalizeReply(text, token);
         }
+
+        bool RejectIncomplete() => isIncomplete && !_options.AllowIncompleteModelResponse;
     }
 }

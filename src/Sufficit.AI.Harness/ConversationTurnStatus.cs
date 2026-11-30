@@ -5,5 +5,6 @@ public enum ConversationTurnStatus
     Completed,
     Cancelled,
     RecoverableFailure,
-    Conflict
+    Conflict,
+    IncompleteResponse
 }

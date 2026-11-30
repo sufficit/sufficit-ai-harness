@@ -21,9 +21,10 @@ public sealed partial class ConversationRuntime
         Func<InferenceRequest, CancellationToken, IAsyncEnumerable<T>> infer,
         Func<T, string?> readText, Func<string, CancellationToken, ValueTask> onText,
         Func<T, CancellationToken, ValueTask>? onNonText,
-        Func<string, CancellationToken, ValueTask<string?>>? finalizeReply, CancellationToken cancellationToken)
+        Func<string, CancellationToken, ValueTask<string?>>? finalizeReply, CancellationToken cancellationToken,
+        Func<bool>? isIncomplete = null)
     {
-        return ExecuteAsync(id, turnId, text, StreamAsync, cancellationToken);
+        return ExecuteAsync(id, turnId, text, StreamAsync, cancellationToken, isIncomplete);
 
         async ValueTask<string?> StreamAsync(ConversationTurn[] turns, CancellationToken token)
         {

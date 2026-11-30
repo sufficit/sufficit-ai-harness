@@ -61,7 +61,8 @@ public sealed partial class ConversationRuntime
     }
 
     private async Task<ConversationTurnResult> ExecuteAsync(string id, Guid turnId, string text,
-        Func<ConversationTurn[], CancellationToken, ValueTask<string?>> reply, CancellationToken token)
+        Func<ConversationTurn[], CancellationToken, ValueTask<string?>> reply, CancellationToken token,
+        Func<bool>? isIncomplete = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ArgumentException.ThrowIfNullOrWhiteSpace(text);
@@ -75,6 +76,8 @@ public sealed partial class ConversationRuntime
 
             var answer = await reply(previous.Turns, token).ConfigureAwait(false);
             token.ThrowIfCancellationRequested();
+            if (answer is null && isIncomplete?.Invoke() == true)
+                return Finish(new(turnId, ConversationTurnStatus.IncompleteResponse), "incomplete");
             if (answer is null)
                 return Finish(new(turnId, ConversationTurnStatus.RecoverableFailure), "empty");
 

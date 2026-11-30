@@ -86,7 +86,7 @@ error reaches the observer before `ModelResponseException` terminates the
 turn and discards incomplete output. Adapters may emit
 `ModelResponseFinished` after text and tool events to report the provider's
 finish reason. Explicitly incomplete responses (such as a length limit)
-return `RecoverableFailure` by default. The observer still receives partial
+return `IncompleteResponse` by default. The observer still receives partial
 text and the finish event. The finalizer and save are skipped. Hosts can opt
 in with `ConversationOptions.AllowIncompleteModelResponse`. Streams without
 a finish event keep the legacy behavior.
