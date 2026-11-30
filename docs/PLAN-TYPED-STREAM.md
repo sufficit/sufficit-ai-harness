@@ -14,8 +14,8 @@ Keep the Genius provider, retry, tool and storage behavior intact.
    the Harness and first text, successful completion and cancellation from
    the updated Genius path. Genius deduplicated a re-submission upstream
    without another provider call.
-5. Pending. Verify adoption on a hosted image after Linux CI and image
-   publication. The isolated probes did not switch any production executor.
+5. Blocked on owner authorization. The isolated Run executor is running an
+   image that includes the change. Hosted-turn metrics still need verification.
 
 [Verified 0.8 release and consumer checks](activities/202611301043-typed-stream-release.md)
 
@@ -23,4 +23,20 @@ Keep the Genius provider, retry, tool and storage behavior intact.
 
 [Genius stream and collector evidence](https://github.com/sufficit/sufficit-ai-genius/blob/d6c3a52c/docs/activities/202611301057-harness-live-metrics.md)
 
-[Genius CI and immutable image](https://github.com/sufficit/sufficit-ai-genius/actions/runs/46433576013)
+[Genius Linux CI and immutable image](https://github.com/sufficit/sufficit-ai-genius/actions/runs/46437550407)
+
+## Hosted image verification
+
+1. Completed. Verify the immutable image and find the supported owner-authenticated Run path.
+2. Completed. Provision an isolated executor through the normal cloud-session
+   flow. Workspace `f1e93f7f-c833-4367-88f1-36113d50c54d` ran Genius
+   `0.188.0-dev.13`, OCI revision `52c761f786e4d9744f4fdd7db970b404a09d37b7`
+   and image digest
+   `sha256:9312fe336366c3fba84ba5e5e44f78578e08e9acc361f92f5c43e432cca34871`.
+   The running digest matched the deployment, and the OCI revision includes
+   `81b84a5e03dfc49af80df533c76ba716a8bed334`.
+3. Blocked. Delegation returned `delegation_requires_recent_login`. The
+   official device flow is awaiting owner authorization. After authorization,
+   advance the cloud-session flow, exercise completion, cancellation and replay,
+   and read the corresponding metrics in central VictoriaMetrics.
+4. Pending. Retire the fixture and record the evidence.
