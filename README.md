@@ -115,7 +115,7 @@ Subscribe to the `Sufficit.AI.Harness` .NET meter with a local listener or
 your application's exporter. Histograms report history preparation time and
 retained request turns, inference time, time to first visible text in streaming
 turns, and save time. Streaming inference time includes delivery of deltas to
-the caller. A turn counter distinguishes committed, replayed, empty,
+the caller. A turn counter distinguishes committed, replayed, empty, incomplete,
 cancelled, conflicting and failed turns. Measurements use bounded outcome
 tags and contain no prompts, replies, identifiers or tool arguments.
 

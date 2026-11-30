@@ -4,7 +4,7 @@ The canonical test data lives in
 [turn-acceptance.v1.json](../../tests/Sufficit.AI.Harness.Tests/Fixtures/turn-acceptance.v1.json).
 Genius and Ultima vendor byte-identical copies so their checkouts and test runs
 do not need a network request to load scenarios. Update the canonical fixture
-and both copies together when changing the scenarios. The v1 SHA-256 is
+and both copies together when changing the scenarios. The original fixture SHA-256 was
 `7d3ef83fdf75a25912a935e5c2b9c272a5d6185f8fbce90affc09940773d06de`.
 
 - Harness simulates a delayed stream, rejects a proposed tool-only reply
