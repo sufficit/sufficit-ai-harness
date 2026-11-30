@@ -17,7 +17,7 @@ place it in a local NuGet source, or build it from this repository. Reference
 the package with the version you downloaded.
 
 ```xml
-<PackageReference Include="Sufficit.AI.Harness" Version="0.7.0" />
+<PackageReference Include="Sufficit.AI.Harness" Version="0.8.0" />
 ```
 
 ```csharp
@@ -61,7 +61,24 @@ Provider adapters can share the optional `ModelResponseEvent` contract.
 Emit `ModelTextDelta` fragments in order, `ModelToolCall` after collecting
 its arguments, and `ModelResponseError` for a provider-reported failure.
 Arguments remain raw text for host validation. These types can be used
-independently of the text-only conversation runner.
+independently or with `StreamEventsTurnAsync`:
+
+```csharp
+var result = await runtime.StreamEventsTurnAsync(
+    conversationId, turnId, instructions, input,
+    (request, token) => model.StreamAsync(request, token),
+    (responseEvent, token) => host.ObserveAsync(responseEvent, token),
+    cancellationToken: cancellationToken);
+```
+
+The observer receives filtered text and the original tool and error events.
+The runtime saves only final assistant text, with the same revision and replay
+rules as the text stream. The optional finalizer can supply text for a
+tool-only response. Without text the turn remains uncommitted. A provider
+error reaches the observer before `ModelResponseException` terminates the
+turn and discards incomplete output. Event delivery and finalization happen
+before the save, so use them to collect proposals and defer side effects to
+the host's post-commit handling.
 
 `ModelToolCall.ReadArguments(out value)` distinguishes a JSON object,
 a valid non-object root, and malformed JSON. It preserves the parsed value
