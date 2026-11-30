@@ -19,5 +19,5 @@ does not require a provider SDK or change the stored conversation schema.
   suite passed 187 tests and Ultima published its Release WebAssembly build
   locally. Consumer source and deployed packages were outside this release.
 - Five Genius exporter tests passed with 0.7.0 on a local collector.
-  Production readback is still blocked as described in the
-  [active plan](../PLAN-TYPED-STREAM.md).
+  The [hosted executor validation](202611301428-hosted-turn-telemetry.md)
+  later confirmed first text and all three outcomes in central VictoriaMetrics.
