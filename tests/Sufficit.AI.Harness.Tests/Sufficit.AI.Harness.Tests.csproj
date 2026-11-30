@@ -15,4 +15,7 @@
     <Reference Include="Microsoft.CodeAnalysis.CSharp" HintPath="$(MSBuildToolsPath)/Roslyn/bincore/Microsoft.CodeAnalysis.CSharp.dll" />
     <ProjectReference Include="../../src/Sufficit.AI.Harness/Sufficit.AI.Harness.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <None Update="Fixtures/turn-acceptance.v1.json" Link="turn-acceptance.v1.json" TargetPath="turn-acceptance.v1.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
