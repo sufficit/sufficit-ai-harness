@@ -7,7 +7,8 @@ Keep the Genius provider, retry, tool and storage behavior intact.
 2. Completed. Extend the scoped Run collector and verify the live write path.
 3. Delivered to main. Genius uses Harness 0.8 on its existing eligible
    conversation path and measures the first visible text. The 199 focused
-   tests passed. The Linux CI and image publication are tracked below.
+   tests and the full 6,193-test Release project passed. The Linux CI and
+   image publication are tracked below.
 4. Completed for isolated probes through the production collector. The
    central store returned committed, cancelled and replayed outcomes from
    the Harness and first text, successful completion and cancellation from
