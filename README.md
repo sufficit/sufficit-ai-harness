@@ -17,7 +17,7 @@ place it in a local NuGet source, or build it from this repository. Reference
 the package with the version you downloaded.
 
 ```xml
-<PackageReference Include="Sufficit.AI.Harness" Version="0.8.0" />
+<PackageReference Include="Sufficit.AI.Harness" Version="0.9.0" />
 ```
 
 ```csharp
@@ -83,6 +83,12 @@ the host's post-commit handling.
 `ModelToolCall.ReadArguments(out value)` distinguishes a JSON object,
 a valid non-object root, and malformed JSON. It preserves the parsed value
 for any valid root. The host supplies schema and domain validation.
+
+Use `ModelToolResult` to return host-observed JSON to a provider adapter.
+Preserve the original call ID, or assign a stable ID when the provider omits it.
+The outcome distinguishes successful, rejected and unconfirmed operations.
+The host supplies the payload and decides whether and how to request another
+model response. A result is independent of the lifetime of its input JSON.
 
 The host controls provider selection, authorization and side effects. If it
 uses the optional interpreter to propose actions, apply irreversible actions
