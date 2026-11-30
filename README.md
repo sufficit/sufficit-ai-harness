@@ -6,8 +6,15 @@ can interpret model output before the harness commits a turn.
 
 The harness runs the turn, selects recent history, strips model reasoning
 tags, passes cancellation through and uses revision checks to protect writes
-from concurrent turns. Genius owns its modules, remote sessions and product
-interfaces. Ultima supplies browser inference and IndexedDB storage.
+from concurrent turns.
+
+Applications own inference configuration, retry and context policies, tool
+authorization, tool execution and durable effects. Genius integrates the library
+on eligible conversation paths and owns its agent sessions and AHP transcript.
+Ultima supplies browser inference and IndexedDB storage. Its world API owns
+garden writes and receipts. Sufficit AI manages hosted inference and presets.
+[Genius architecture](https://github.com/sufficit/sufficit-ai-genius/blob/main/ARCHITECTURE.md)
+· [Ultima architecture](https://github.com/sufficit/sufficit-game-ultima/blob/main/ARCHITECTURE.md)
 
 ## Use in an application
 
