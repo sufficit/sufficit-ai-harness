@@ -16,6 +16,7 @@ public sealed partial class ConversationRuntime
     /// <param name="finalizeReply">
     /// Optional host callback after successful enumeration. It can supply a
     /// reply for a tool-only turn or return null to skip saving the turn.
+    /// Explicitly incomplete responses skip this callback by default.
     /// </param>
     /// <param name="cancellationToken">Caller cancellation.</param>
     /// <exception cref="ModelResponseException">
@@ -32,16 +33,25 @@ public sealed partial class ConversationRuntime
         ArgumentNullException.ThrowIfNull(infer);
         ArgumentNullException.ThrowIfNull(onEvent);
 
+        var isIncomplete = false;
         return StreamCoreAsync(id, turnId, instructions, text, infer,
             static item => item is ModelTextDelta delta ? delta.Text ?? "" : null,
-            (delta, token) => onEvent(new ModelTextDelta(delta), token), ReportAsync, finalizeReply, cancellationToken);
+            (delta, token) => onEvent(new ModelTextDelta(delta), token), ReportAsync, FinalizeAsync, cancellationToken);
 
         async ValueTask ReportAsync(ModelResponseEvent item, CancellationToken token)
         {
             ArgumentNullException.ThrowIfNull(item);
             await onEvent(item, token).ConfigureAwait(false);
             token.ThrowIfCancellationRequested();
+            if (item is ModelResponseFinished { IsIncomplete: true }) isIncomplete = true;
             if (item is ModelResponseError error) throw new ModelResponseException(error);
+        }
+
+        ValueTask<string?> FinalizeAsync(string text, CancellationToken token)
+        {
+            if (isIncomplete && !_options.AllowIncompleteModelResponse)
+                return ValueTask.FromResult<string?>(null);
+            return finalizeReply is null ? ValueTask.FromResult<string?>(text) : finalizeReply(text, token);
         }
     }
 }

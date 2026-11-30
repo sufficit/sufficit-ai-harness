@@ -71,6 +71,54 @@ public sealed class SharedTurnAcceptanceTests
         }
     }
 
+    [Theory]
+    [InlineData(ModelResponseFinishReason.LengthLimit, false, false)]
+    [InlineData(ModelResponseFinishReason.ContentFiltered, false, false)]
+    [InlineData(ModelResponseFinishReason.Incomplete, false, false)]
+    [InlineData(ModelResponseFinishReason.LengthLimit, true, true)]
+    [InlineData(ModelResponseFinishReason.Stop, false, true)]
+    [InlineData(ModelResponseFinishReason.ToolCalls, false, true)]
+    [InlineData(null, false, true)]
+    public async Task FinishMetadataControlsWhetherPartialTextCanBeSaved(
+        ModelResponseFinishReason? reason, bool allowIncomplete, bool shouldSave)
+    {
+        using var fixture = Load();
+        var scenario = fixture.RootElement.GetProperty("truncatedModelReply");
+        var partial = scenario.GetProperty("partialText").GetString()!;
+        var runtime = new ConversationRuntime(new MemoryStorage(), new()
+        {
+            AllowIncompleteModelResponse = allowIncomplete,
+        });
+        var observed = new List<ModelResponseEvent>();
+        var finalizations = 0;
+
+        var result = await runtime.StreamEventsTurnAsync("garden", Guid.NewGuid(), "",
+            scenario.GetProperty("input").GetString()!, (_, _) => Response(), (item, _) =>
+            {
+                observed.Add(item);
+                return ValueTask.CompletedTask;
+            }, (reply, _) =>
+            {
+                finalizations++;
+                return ValueTask.FromResult<string?>(reply);
+            });
+
+        Assert.Equal(partial, Assert.IsType<ModelTextDelta>(observed[0]).Text);
+        if (reason is { } finishReason)
+            Assert.Equal(finishReason, Assert.IsType<ModelResponseFinished>(observed[1]).Reason);
+        Assert.Equal(reason is null ? 1 : 2, observed.Count);
+        Assert.Equal(shouldSave ? 1 : 0, finalizations);
+        Assert.Equal(shouldSave ? ConversationTurnStatus.Completed : ConversationTurnStatus.RecoverableFailure, result.Status);
+        Assert.Equal(shouldSave ? new[] { partial } : [], (await runtime.HistoryAsync("garden")).Select(turn => turn.Assistant));
+
+        async IAsyncEnumerable<ModelResponseEvent> Response()
+        {
+            await Task.Yield();
+            yield return new ModelTextDelta(partial);
+            if (reason is { } terminal) yield return new ModelResponseFinished(terminal);
+        }
+    }
+
     private static JsonDocument Load() => JsonDocument.Parse(File.ReadAllText(
         Path.Combine(AppContext.BaseDirectory, "turn-acceptance.v1.json")));
 }

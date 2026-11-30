@@ -83,7 +83,15 @@ The runtime saves only final assistant text, with the same revision and replay
 rules as the text stream. The optional finalizer can supply text for a
 tool-only response. Without text the turn remains uncommitted. A provider
 error reaches the observer before `ModelResponseException` terminates the
-turn and discards incomplete output. Event delivery and finalization happen
+turn and discards incomplete output. Adapters may emit
+`ModelResponseFinished` after text and tool events to report the provider's
+finish reason. Explicitly incomplete responses (such as a length limit)
+return `RecoverableFailure` by default. The observer still receives partial
+text and the finish event. The finalizer and save are skipped. Hosts can opt
+in with `ConversationOptions.AllowIncompleteModelResponse`. Streams without
+a finish event keep the legacy behavior.
+
+Event delivery and finalization happen
 before the save, so use them to collect proposals and defer side effects to
 the host's post-commit handling.
 
