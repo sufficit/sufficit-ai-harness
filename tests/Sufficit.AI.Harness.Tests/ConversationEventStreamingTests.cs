@@ -27,7 +27,7 @@ public sealed class ConversationEventStreamingTests
             (_, _) => throw new InvalidOperationException("Unexpected provider call."),
             (_, _) => throw new InvalidOperationException("Unexpected event."),
             (_, _) => throw new InvalidOperationException("Unexpected finalizer."));
-        Assert.Equal(result, replay);
+        Assert.Equal(result with { WasReplayed = true }, replay);
     }
 
     [Fact]

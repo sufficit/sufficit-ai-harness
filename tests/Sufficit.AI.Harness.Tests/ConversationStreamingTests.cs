@@ -36,7 +36,7 @@ public sealed class ConversationStreamingTests
         var replay = await runtime.StreamTurnAsync("garden", id, "", "hello",
             (_, _) => throw new InvalidOperationException("Duplicate inference"),
             (_, _) => throw new InvalidOperationException("Duplicate output"));
-        Assert.Equal(await running, replay);
+        Assert.Equal((await running) with { WasReplayed = true }, replay);
     }
 
     [Fact]

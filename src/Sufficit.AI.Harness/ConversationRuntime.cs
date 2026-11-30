@@ -72,7 +72,7 @@ public sealed partial class ConversationRuntime
             var previous = await _storage.LoadAsync(id, token).ConfigureAwait(false) ?? new(0, []);
             token.ThrowIfCancellationRequested();
             if (FindRecorded(previous, turnId, text) is { } recorded)
-                return Finish(new(turnId, ConversationTurnStatus.Completed, recorded.Assistant), "replayed");
+                return Replayed(turnId, recorded);
 
             var answer = await reply(previous.Turns, token).ConfigureAwait(false);
             token.ThrowIfCancellationRequested();
@@ -89,7 +89,7 @@ public sealed partial class ConversationRuntime
 
             if (turnId != Guid.Empty &&
                 FindRecorded(await _storage.LoadAsync(id, token).ConfigureAwait(false), turnId, text) is { } winner)
-                return Finish(new(turnId, ConversationTurnStatus.Completed, winner.Assistant), "replayed");
+                return Replayed(turnId, winner);
             return Finish(new(turnId, ConversationTurnStatus.Conflict), "conflict");
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
@@ -154,6 +154,9 @@ public sealed partial class ConversationRuntime
     {
         if (turnId == Guid.Empty) throw new ArgumentException("A turn ID is required.", nameof(turnId));
     }
+
+    private static ConversationTurnResult Replayed(Guid turnId, ConversationTurn stored) =>
+        Finish(new(turnId, ConversationTurnStatus.Completed, stored.Assistant) { WasReplayed = true }, "replayed");
 
     private static ConversationTurn? FindRecorded(ConversationSnapshot? snapshot, Guid turnId, string text)
     {

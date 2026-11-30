@@ -65,7 +65,7 @@ public sealed class ConversationRuntimeTests
         var repeated = await runtime.RunTurnAsync("garden", id, "", "hello",
             (_, _) => throw new InvalidOperationException("Repeated inference"));
         Assert.Equal(new(id, ConversationTurnStatus.Completed, "welcome"), recorded);
-        Assert.Equal(recorded, repeated);
+        Assert.Equal(recorded with { WasReplayed = true }, repeated);
         Assert.Equal(id, Assert.Single(await runtime.HistoryAsync("garden")).Id);
         Assert.Equal(1, (await storage.LoadAsync("garden", CancellationToken.None))!.Revision);
     }
@@ -112,9 +112,13 @@ public sealed class ConversationRuntimeTests
         var id = Guid.NewGuid();
         var pending = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
         var late = runtime.RunTurnAsync("garden", id, "", "hello", (_, _) => new(pending.Task));
-        await runtime.RecordTurnAsync("garden", sameId ? id : Guid.NewGuid(), "hello", "winner");
+        var winner = await runtime.RecordTurnAsync("garden", sameId ? id : Guid.NewGuid(), "hello", "winner");
+        Assert.False(winner.WasReplayed);
         pending.SetResult("late");
-        Assert.Equal(new(id, outcome, sameId ? "winner" : null), await late);
+        Assert.Equal(new ConversationTurnResult(id, outcome, sameId ? "winner" : null)
+        {
+            WasReplayed = sameId,
+        }, await late);
         Assert.Equal("winner", Assert.Single(await runtime.HistoryAsync("garden")).Assistant);
     }
 }

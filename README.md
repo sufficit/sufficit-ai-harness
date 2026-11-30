@@ -41,7 +41,13 @@ Implement `IConversationStorage` and have `TrySaveAsync` compare the stored
 revision and write atomically. The expected revision is `next.Revision - 1`;
 a new conversation starts at revision zero. Use a stable conversation ID and
 generate a turn ID once per submission. The same retained turn ID and input
-return the original committed reply without replaying inference.
+return the original committed reply without replaying inference. For
+`Completed` results, `WasReplayed` distinguishes a recovered reply from a
+new commit. It is also true when a concurrent attempt with the same ID
+wins the save and this attempt returns the winner's reply. A concurrent
+attempt can already have called the model or delivered partial deltas
+before it detects the conflict. Applications still deduplicate external
+effects with their own operation IDs and receipts.
 
 Use `RecordTurnAsync` for scripted or prepared replies and `HistoryAsync` to
 read the retained transcript. `RunTurnAsync` reports completion, caller

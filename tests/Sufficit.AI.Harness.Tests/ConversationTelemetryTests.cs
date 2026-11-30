@@ -24,7 +24,8 @@ public sealed class ConversationTelemetryTests
         var result = await runtime.StreamTurnAsync("garden", id, "", "question",
             (_, _) => Chunks(), (_, _) => ValueTask.CompletedTask);
         Assert.Equal("Olá, mundo!", result.Reply);
-        Assert.Equal(result, await runtime.StreamTurnAsync("garden", id, "", "question",
+        Assert.False(result.WasReplayed);
+        Assert.Equal(result with { WasReplayed = true }, await runtime.StreamTurnAsync("garden", id, "", "question",
             (_, _) => throw new InvalidOperationException(), (_, _) => throw new InvalidOperationException()));
 
         Assert.Collection(measurements,
