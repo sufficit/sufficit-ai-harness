@@ -73,6 +73,15 @@ failure, a retry can acquire the turn again. Other turn IDs and conversations ca
 run concurrently. The option is disabled by default. Hosts coordinate across
 runtime instances and processes when needed.
 
+Use `LookupTurnAsync(conversationId, turnId)` to recover a saved reply without
+submitting the turn again. It reads the same transcript and replay retention as
+a submission. `Completed` includes the saved reply and takes precedence over
+activity observed during the lookup. `InProgress` reflects an execution tracked
+by this runtime with `PreventConcurrentDuplicateTurns` enabled. `Unknown` means
+the lookup found neither evidence. Another runtime may still be processing the
+turn, or its reply may have expired. The lookup never invokes inference or writes
+storage. The host authorizes conversation access and decides when to retry.
+
 Use `RecordTurnAsync` for scripted or prepared replies and `HistoryAsync` to
 read the retained transcript. `RunTurnAsync` reports completion, caller
 cancellation, an empty model reply or a revision conflict. Exceptions from

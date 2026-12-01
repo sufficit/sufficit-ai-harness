@@ -9,12 +9,12 @@ public sealed partial class ConversationRuntime
     private static ConversationTurnResult Replayed(Guid turnId, string reply) =>
         Finish(new(turnId, ConversationTurnStatus.Completed, reply) { WasReplayed = true }, "replayed");
 
-    private string? FindRecordedReply(ConversationSnapshot? snapshot, Guid turnId, string text)
+    private string? FindRecordedReply(ConversationSnapshot? snapshot, Guid turnId, string? text)
     {
         if (turnId == Guid.Empty || snapshot is null) return null;
         if (snapshot.Turns.FirstOrDefault(turn => turn.Id == turnId) is { } turn)
         {
-            RequireMatchingInput(string.Equals(turn.User, text, StringComparison.Ordinal));
+            if (text is not null) RequireMatchingInput(string.Equals(turn.User, text, StringComparison.Ordinal));
             return turn.Assistant;
         }
 
@@ -22,7 +22,8 @@ public sealed partial class ConversationRuntime
         var entry = ActiveReplayEntries(snapshot.ReplayEntries, retention, _timeProvider.GetUtcNow())
             .LastOrDefault(candidate => candidate.TurnId == turnId);
         if (entry is null) return null;
-        RequireMatchingInput(string.Equals(entry.InputFingerprint, Fingerprint(text), StringComparison.Ordinal));
+        if (text is not null)
+            RequireMatchingInput(string.Equals(entry.InputFingerprint, Fingerprint(text), StringComparison.Ordinal));
         return entry.Reply;
     }
 
