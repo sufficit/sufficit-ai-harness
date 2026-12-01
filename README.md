@@ -82,6 +82,13 @@ the lookup found neither evidence. Another runtime may still be processing the
 turn, or its reply may have expired. The lookup never invokes inference or writes
 storage. The host authorizes conversation access and decides when to retry.
 
+A storage adapter can throw `ConversationCommitUnconfirmedException` if it
+cannot determine whether a write committed. For a turn with an explicit ID,
+the runtime returns `CommitUnconfirmed` with that ID and no reply. The host can
+call `LookupTurnAsync` to recover the saved reply. An `Unknown` lookup leaves
+the commit uncertain. The runtime makes no automatic inference or write retry.
+Legacy `SubmitAsync` propagates the storage exception to its caller.
+
 Use `RecordTurnAsync` for scripted or prepared replies and `HistoryAsync` to
 read the retained transcript. `RunTurnAsync` reports completion, caller
 cancellation, an empty model reply or a revision conflict. Exceptions from
@@ -155,7 +162,7 @@ your application's exporter. Histograms report history preparation time and
 retained request turns, inference time, time to first visible text in streaming
 turns, and save time. Streaming inference time includes delivery of deltas to
 the caller. A turn counter distinguishes committed, replayed, empty, incomplete,
-cancelled, conflicting, in-progress and failed turns. Measurements use bounded outcome
+cancelled, conflicting, in-progress, unconfirmed commits and failed turns. Measurements use bounded outcome
 tags and contain no prompts, replies, identifiers or tool arguments.
 
 ## Contributing

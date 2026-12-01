@@ -112,8 +112,15 @@ public sealed partial class ConversationRuntime
             {
                 ReplayEntries = RecordReplayEntry(previous.ReplayEntries, turnId, text, answer),
             };
-            if (await MeasureSaveAsync(id, next, token).ConfigureAwait(false))
-                return Finish(new(turnId, ConversationTurnStatus.Completed, answer), "committed");
+            try
+            {
+                if (await MeasureSaveAsync(id, next, token).ConfigureAwait(false))
+                    return Finish(new(turnId, ConversationTurnStatus.Completed, answer), "committed");
+            }
+            catch (ConversationCommitUnconfirmedException) when (turnId != Guid.Empty)
+            {
+                return Finish(new(turnId, ConversationTurnStatus.CommitUnconfirmed), "commit_unconfirmed");
+            }
 
             if (turnId != Guid.Empty &&
                 FindRecordedReply(await _storage.LoadAsync(id, token).ConfigureAwait(false), turnId, text) is { } winner)

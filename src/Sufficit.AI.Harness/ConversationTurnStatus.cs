@@ -9,5 +9,8 @@ public enum ConversationTurnStatus
     IncompleteResponse,
 
     /// <summary>An identical submission is running in this runtime.</summary>
-    InProgress
+    InProgress,
+
+    /// <summary>The storage adapter reported that the commit outcome is unknown.</summary>
+    CommitUnconfirmed
 }

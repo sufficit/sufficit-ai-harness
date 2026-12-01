@@ -32,7 +32,9 @@ public sealed partial class ConversationRuntime
         }
         catch (Exception error)
         {
-            ConversationTelemetry.Record(ConversationTelemetry.Save, start, ConversationTelemetry.FailureOutcome(error, token));
+            ConversationTelemetry.Record(ConversationTelemetry.Save, start, error is ConversationCommitUnconfirmedException
+                ? "commit_unconfirmed"
+                : ConversationTelemetry.FailureOutcome(error, token));
             throw;
         }
     }
