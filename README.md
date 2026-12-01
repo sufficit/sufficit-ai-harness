@@ -63,6 +63,16 @@ Existing snapshots can omit `ReplayEntries`. Hosts enabling retention need
 to preserve this property when saving snapshots. The feature is disabled
 by default. Existing external-operation deduplication remains independent.
 
+Set `ConversationOptions.PreventConcurrentDuplicateTurns` to reject overlapping
+submissions for the same conversation and turn ID within one runtime instance.
+An identical submission returns `InProgress` with no reply before it reaches
+storage, the model, or streaming callbacks. Reusing the active ID with different
+input raises `ArgumentException`. When the first submission completes, a later
+retry can recover the stored reply with `WasReplayed`. After cancellation or
+failure, a retry can acquire the turn again. Other turn IDs and conversations can
+run concurrently. The option is disabled by default. Hosts coordinate across
+runtime instances and processes when needed.
+
 Use `RecordTurnAsync` for scripted or prepared replies and `HistoryAsync` to
 read the retained transcript. `RunTurnAsync` reports completion, caller
 cancellation, an empty model reply or a revision conflict. Exceptions from
@@ -136,7 +146,7 @@ your application's exporter. Histograms report history preparation time and
 retained request turns, inference time, time to first visible text in streaming
 turns, and save time. Streaming inference time includes delivery of deltas to
 the caller. A turn counter distinguishes committed, replayed, empty, incomplete,
-cancelled, conflicting and failed turns. Measurements use bounded outcome
+cancelled, conflicting, in-progress and failed turns. Measurements use bounded outcome
 tags and contain no prompts, replies, identifiers or tool arguments.
 
 ## Contributing

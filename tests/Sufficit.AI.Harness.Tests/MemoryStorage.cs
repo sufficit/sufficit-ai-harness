@@ -3,8 +3,13 @@ namespace Sufficit.AI.Harness.Tests;
 internal sealed class MemoryStorage : IConversationStorage
 {
     private readonly Dictionary<string, ConversationSnapshot> _items = [];
-    public ValueTask<ConversationSnapshot?> LoadAsync(string id, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(_items.GetValueOrDefault(id));
+    public int LoadCount { get; private set; }
+
+    public ValueTask<ConversationSnapshot?> LoadAsync(string id, CancellationToken cancellationToken)
+    {
+        LoadCount++;
+        return ValueTask.FromResult(_items.GetValueOrDefault(id));
+    }
 
     public ValueTask<bool> TrySaveAsync(string id, ConversationSnapshot next, CancellationToken cancellationToken)
     {

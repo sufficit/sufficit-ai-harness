@@ -6,5 +6,8 @@ public enum ConversationTurnStatus
     Cancelled,
     RecoverableFailure,
     Conflict,
-    IncompleteResponse
+    IncompleteResponse,
+
+    /// <summary>An identical submission is running in this runtime.</summary>
+    InProgress
 }

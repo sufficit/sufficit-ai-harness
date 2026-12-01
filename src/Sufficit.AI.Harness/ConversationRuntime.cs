@@ -6,6 +6,7 @@ public sealed partial class ConversationRuntime
     private readonly IConversationStorage _storage;
     private readonly ConversationOptions _options;
     private readonly TimeProvider _timeProvider;
+    private readonly Dictionary<(string ConversationId, Guid TurnId), string>? _activeTurns;
 
     public ConversationRuntime(IConversationStorage storage) : this(storage, new()) { }
 
@@ -27,6 +28,7 @@ public sealed partial class ConversationRuntime
         _storage = storage;
         _options = options;
         _timeProvider = timeProvider;
+        if (options.PreventConcurrentDuplicateTurns) _activeTurns = [];
     }
 
     public async Task<string> SubmitAsync(string id, string instructions, string text,
@@ -77,9 +79,21 @@ public sealed partial class ConversationRuntime
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ArgumentException.ThrowIfNullOrWhiteSpace(text);
+        var activeTurns = turnId == Guid.Empty ? null : _activeTurns;
+        var key = (id, turnId);
+        var ownsTurn = false;
         try
         {
             token.ThrowIfCancellationRequested();
+            if (activeTurns is not null)
+            {
+                lock (activeTurns)
+                {
+                    ownsTurn = activeTurns.TryAdd(key, text);
+                    if (!ownsTurn) RequireMatchingInput(string.Equals(activeTurns[key], text, StringComparison.Ordinal));
+                }
+                if (!ownsTurn) return Finish(new(turnId, ConversationTurnStatus.InProgress), "in_progress");
+            }
             var previous = await _storage.LoadAsync(id, token).ConfigureAwait(false) ?? new(0, []);
             token.ThrowIfCancellationRequested();
             if (FindRecordedReply(previous, turnId, text) is { } recorded)
@@ -114,6 +128,13 @@ public sealed partial class ConversationRuntime
         {
             ConversationTelemetry.RecordTurn("error");
             throw;
+        }
+        finally
+        {
+            if (ownsTurn && activeTurns is not null)
+            {
+                lock (activeTurns) activeTurns.Remove(key);
+            }
         }
     }
 

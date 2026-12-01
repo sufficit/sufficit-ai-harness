@@ -5,6 +5,9 @@ public sealed record ConversationOptions(int MaxRetainedTurns = 24, int MaxRepla
     /// <summary>Optional retention for completed turns outside the transcript.</summary>
     public TurnReplayRetention? ReplayRetention { get; init; }
 
+    /// <summary>Prevents overlapping submissions with the same conversation and turn ID in this runtime.</summary>
+    public bool PreventConcurrentDuplicateTurns { get; init; }
+
     /// <summary>Allows a typed stream to save output explicitly limited or filtered by the provider.</summary>
     /// <remarks>By default incomplete text is visible to the observer but is not finalized or saved.</remarks>
     public bool AllowIncompleteModelResponse { get; init; }
