@@ -49,6 +49,20 @@ attempt can already have called the model or delivered partial deltas
 before it detects the conflict. Applications still deduplicate external
 effects with their own operation IDs and receipts.
 
+Set `ConversationOptions.ReplayRetention` to a `TurnReplayRetention` with a
+time window and a per-conversation entry limit. It extends replay after a
+turn leaves the transcript. A retained transcript turn remains replayable
+under the original rules. New completions record the turn ID, a fingerprint
+of the input, the reply, and completion time in the same atomic snapshot
+write. Replay entries do not enter model context. Once a turn leaves the
+transcript and its replay entry expires or is evicted, a new submission with
+that ID may run inference again. Expired entries are ignored on read and
+pruned on the next successful write with retention enabled.
+
+Existing snapshots can omit `ReplayEntries`. Hosts enabling retention need
+to preserve this property when saving snapshots. The feature is disabled
+by default. Existing external-operation deduplication remains independent.
+
 Use `RecordTurnAsync` for scripted or prepared replies and `HistoryAsync` to
 read the retained transcript. `RunTurnAsync` reports completion, caller
 cancellation, an empty model reply or a revision conflict. Exceptions from

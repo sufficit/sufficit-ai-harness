@@ -5,17 +5,28 @@ public sealed partial class ConversationRuntime
 {
     private readonly IConversationStorage _storage;
     private readonly ConversationOptions _options;
+    private readonly TimeProvider _timeProvider;
 
     public ConversationRuntime(IConversationStorage storage) : this(storage, new()) { }
 
     public ConversationRuntime(IConversationStorage storage, ConversationOptions options)
+        : this(storage, options, TimeProvider.System) { }
+
+    public ConversationRuntime(IConversationStorage storage, ConversationOptions options, TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(storage);
         ArgumentNullException.ThrowIfNull(options);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxRetainedTurns);
         ArgumentOutOfRangeException.ThrowIfNegative(options.MaxReplayCharacters);
+        ArgumentNullException.ThrowIfNull(timeProvider);
+        if (options.ReplayRetention is { } retention)
+        {
+            ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(retention.Window, TimeSpan.Zero, nameof(retention.Window));
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(retention.MaxEntries);
+        }
         _storage = storage;
         _options = options;
+        _timeProvider = timeProvider;
     }
 
     public async Task<string> SubmitAsync(string id, string instructions, string text,
@@ -71,7 +82,7 @@ public sealed partial class ConversationRuntime
             token.ThrowIfCancellationRequested();
             var previous = await _storage.LoadAsync(id, token).ConfigureAwait(false) ?? new(0, []);
             token.ThrowIfCancellationRequested();
-            if (FindRecorded(previous, turnId, text) is { } recorded)
+            if (FindRecordedReply(previous, turnId, text) is { } recorded)
                 return Replayed(turnId, recorded);
 
             var answer = await reply(previous.Turns, token).ConfigureAwait(false);
@@ -83,12 +94,15 @@ public sealed partial class ConversationRuntime
 
             var turn = new ConversationTurn(text, answer) { Id = turnId == Guid.Empty ? null : turnId };
             var retained = previous.Turns.TakeLast(_options.MaxRetainedTurns - 1).Append(turn).ToArray();
-            var next = new ConversationSnapshot(checked(previous.Revision + 1), retained);
+            var next = new ConversationSnapshot(checked(previous.Revision + 1), retained)
+            {
+                ReplayEntries = RecordReplayEntry(previous.ReplayEntries, turnId, text, answer),
+            };
             if (await MeasureSaveAsync(id, next, token).ConfigureAwait(false))
                 return Finish(new(turnId, ConversationTurnStatus.Completed, answer), "committed");
 
             if (turnId != Guid.Empty &&
-                FindRecorded(await _storage.LoadAsync(id, token).ConfigureAwait(false), turnId, text) is { } winner)
+                FindRecordedReply(await _storage.LoadAsync(id, token).ConfigureAwait(false), turnId, text) is { } winner)
                 return Replayed(turnId, winner);
             return Finish(new(turnId, ConversationTurnStatus.Conflict), "conflict");
         }
@@ -153,17 +167,5 @@ public sealed partial class ConversationRuntime
     private static void ValidateTurnId(Guid turnId)
     {
         if (turnId == Guid.Empty) throw new ArgumentException("A turn ID is required.", nameof(turnId));
-    }
-
-    private static ConversationTurnResult Replayed(Guid turnId, ConversationTurn stored) =>
-        Finish(new(turnId, ConversationTurnStatus.Completed, stored.Assistant) { WasReplayed = true }, "replayed");
-
-    private static ConversationTurn? FindRecorded(ConversationSnapshot? snapshot, Guid turnId, string text)
-    {
-        if (turnId == Guid.Empty || snapshot?.Turns.FirstOrDefault(turn => turn.Id == turnId) is not { } turn)
-            return null;
-        if (!string.Equals(turn.User, text, StringComparison.Ordinal))
-            throw new ArgumentException("The turn ID already belongs to different input.", nameof(turnId));
-        return turn;
     }
 }
